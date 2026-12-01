@@ -3,6 +3,20 @@ import assert from 'node:assert/strict';
 import {smoothPoints,stabilizePoints,streamlinePoints,speedStabilizePoints,motionFilterPoints,smoothPressure,perfectPoints,strokeGeometry,strokeMarkup,drawingObject,settings,gestureSettings,pointerPoint,previewPoints} from '../dist/drawing.js';
 import {drawingControls} from '../dist/drawing-controls.js';
 import {finishPenPoints} from '../dist/drawing.js';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+test('brush width output follows every input event before the slider is released',()=>{
+ const source=readFileSync(new URL('../dist/main.js',import.meta.url),'utf8');
+ for(const editingObject of [false,true]){
+  const defaults={...settings(),stroke:2.5},object=editingObject?{...defaults,type:'pen',id:'stroke',layer:'one'}:null,outputs={},listeners={};
+  for(const match of drawingControls(object||defaults).matchAll(/<output id="([^"]+)"[^>]*>([^<]*)/g))outputs[match[1]]={textContent:match[2]};
+  const inspector={addEventListener(name,fn){listeners[name]=fn},querySelectorAll:()=>[]},context={defaults,selected:object?.id,find:()=>object,board:{layers:[{id:'one',visible:true,locked:false}],activeLayer:'one'},tool:'pen',editable:()=>true,drawingSettings:settings,clone:structuredClone,drawingEditBefore:null,history:{record(){context.records=(context.records||0)+1}},renderScene(){},render(){},strokeMarkup:()=>'',previewPoints:[],drawingControlValue:target=>Number(target.value),$:id=>id==='inspector'?inspector:id==='draw-preview'?{innerHTML:''}:outputs[id]};
+  vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function updateDrawing('),source.indexOf('\nconst drawingControlValue=')),context);
+  vm.runInContext(source.split('\n').find(line=>line.startsWith("$('inspector').addEventListener('input',e=>{const prop=e.target.dataset.drawProp;")),context);
+  for(const value of [3,8.5,17,30]){listeners.input({target:{dataset:{drawProp:'stroke'},value:String(value)}});assert.equal(outputs['draw-width-value'].textContent,value+' px');assert.equal((object||defaults).stroke,value);assert.equal(context.records,undefined);}
+  if(editingObject){context.updateDrawing('stroke',30);assert.equal(context.records,1);}
+ }
+});
 test('Shift-click connects the previous endpoint to the new point without curving',()=>{
   const previous={x:-40,y:20},tap=[{x:100,y:140,time:20,pressure:.6},{x:102,y:141,time:21,pressure:.6}],saved=structuredClone(tap);
   const points=finishPenPoints(tap,previous,true),geometry=strokeGeometry(points,gestureSettings({},true));
