@@ -5,7 +5,7 @@ import {canvasSettings,infinitePaperStyle,centeredCamera,snapPosition,flipCanvas
 import {routePoints,pathData,pathBounds,aimPathAtTarget,arrowheadFlags} from './connectors.js';
 import {shapeSettings,shapeObject,customShapeObject,shapeMarkup,shapeControls as renderShapeControls,repeatShapeControl} from './shapes.js';
 import {SHAPE_LIBRARY_LIMIT,loadShapeLibrary,saveShapeLibrary,templateFromShape,uniqueShapeName} from './shape-library.js';
-import {initPanelWorkspace,toolHasProperties} from './panels.js';
+import {initPanelWorkspace,toolHasProperties} from './panels.js?v=panel-controls-2';
 import {selectionModes,normalizeSelectionBox,selectByRegion,magicSelect,toggleSelection} from './selection.js';
 import {parseBoardFile,serializeBoardFile,boardFilename} from './board-files.js';
 const $=id=>document.getElementById(id);
