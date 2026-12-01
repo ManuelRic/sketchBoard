@@ -1,10 +1,11 @@
 export const selectionModes=[
- {id:'point',label:'Object',description:'Click an object or drag selected objects.'},
+ {id:'point',label:'Object',description:'Click an object, Shift-click to add or remove items, or drag selected objects.'},
  {id:'magic',label:'Magic',description:'Select visible objects with matching visual style.'},
  {id:'rectangle',label:'Rectangle',description:'Drag a rectangular selection area.'},
  {id:'ellipse',label:'Ellipse',description:'Drag an elliptical selection area.'},
  {id:'freehand',label:'Freehand',description:'Draw around the objects you want.'}
 ];
+export function toggleSelection(ids,id){const unique=[...new Set(ids)];return unique.includes(id)?unique.filter(value=>value!==id):[...unique,id];}
 
 export function normalizeSelectionBox(start,end){
  const x=Math.min(start.x,end.x),y=Math.min(start.y,end.y);
