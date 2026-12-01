@@ -2,6 +2,27 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {smoothPoints,stabilizePoints,streamlinePoints,speedStabilizePoints,motionFilterPoints,smoothPressure,perfectPoints,strokeGeometry,strokeMarkup,drawingObject,settings,gestureSettings,pointerPoint,previewPoints} from '../dist/drawing.js';
 import {drawingControls} from '../dist/drawing-controls.js';
+import {finishPenPoints} from '../dist/drawing.js';
+test('Shift-click connects the previous endpoint to the new point without curving',()=>{
+  const previous={x:-40,y:20},tap=[{x:100,y:140,time:20,pressure:.6},{x:102,y:141,time:21,pressure:.6}],saved=structuredClone(tap);
+  const points=finishPenPoints(tap,previous,true),geometry=strokeGeometry(points,gestureSettings({},true));
+  assert.equal(points.length,2);assert.equal(points[0].x,-40);assert.equal(points[0].y,20);assert.deepEqual(points.at(-1),tap.at(-1));assert.doesNotMatch(geometry.path,/ C | Q /);assert.deepEqual(tap,saved);
+  const next=finishPenPoints([{x:220,y:30}],points.at(-1),true);assert.equal(next[0].x,102);assert.equal(next[0].y,141);
+});
+test('Shift-drag starts a new shape and a first Shift-click needs no prior anchor',()=>{
+  const drag=[{x:0,y:0},{x:40,y:20},{x:80,y:0}];assert.deepEqual(finishPenPoints(drag,{x:-100,y:0},true),drag);
+  const tap=[{x:10,y:15}];assert.deepEqual(finishPenPoints(tap,null,true),tap);assert.deepEqual(finishPenPoints(tap,{x:0,y:0},false),tap);
+  assert.deepEqual(finishPenPoints([{x:0,y:0},{x:10,y:0},{x:0,y:0}],{x:-100,y:0},true),[{x:0,y:0},{x:10,y:0},{x:0,y:0}]);
+});
+test('line recognition tolerates hand wobble at multiple lengths and angles',()=>{
+  for(const length of [60,180,600])for(const angle of [0,.7,Math.PI/2]){
+    const raw=Array.from({length:61},(_,i)=>{const t=i/60,x=length*t,y=length*.075*Math.sin(t*Math.PI*8)*Math.sin(t*Math.PI);return {x:x*Math.cos(angle)-y*Math.sin(angle),y:x*Math.sin(angle)+y*Math.cos(angle)};});
+    const line=perfectPoints(raw);assert.equal(line.length,24);for(const p of line)assert.ok(pointLineError(p,line[0],line.at(-1))<1e-8);
+  }
+});
+test('deliberate arcs and closed loops retain curved geometry',()=>{
+  const arc=Array.from({length:61},(_,i)=>({x:i*3,y:55*Math.sin(i/60*Math.PI)}));assert.ok(Math.max(...perfectPoints(arc).map(p=>p.y))>40);
+});
 const wiggle=points=>points.slice(1,-1).reduce((sum,p,i)=>sum+Math.abs(points[i].y-2*p.y+points[i+2].y),0);
 test('smoothing reduces hand jitter while preserving endpoints and original samples',()=>{const points=Array.from({length:70},(_,i)=>({x:i*2,y:20+Math.sin(i/10)*10+(i%2?3:-3),time:i*10,pressure:.6})),saved=structuredClone(points),raw=smoothPoints(points,0),fluid=smoothPoints(points,100);assert.deepEqual(raw,points);assert.deepEqual(points,saved);assert.deepEqual(fluid[0],points[0]);assert.deepEqual(fluid.at(-1),points.at(-1));assert.ok(wiggle(fluid)<wiggle(raw)*.15);assert.notDeepEqual(smoothPoints(points,25),fluid);});
 test('changing smooth stroke after drawing preserves the raw trace and can restore it',()=>{const object=drawingObject(previewPoints,{brush:'fineliner',smoothStroke:false,color:'#3278e4'}),points=structuredClone(object.points);const raw=strokeGeometry(object.points,object);object.smoothStroke=true;object.smoothQuality=70;object.smoothWeight=75;const smooth=strokeGeometry(object.points,object);assert.notEqual(smooth.path,raw.path);object.smoothStroke=false;assert.equal(strokeGeometry(object.points,object).path,raw.path);assert.deepEqual(object.points,points);});
