@@ -3,7 +3,7 @@ const storageKey='plane-workspace-panels-v3';
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const copy=value=>JSON.parse(JSON.stringify(value));
 
-export const toolHasProperties=tool=>['select','hand','text','image','arrow','pen','shape'].includes(tool);
+export const toolHasProperties=tool=>['select','hand','text','image','arrow','pen','shape','bucket'].includes(tool);
 
 export function revealPanelState(state){return {...state,visible:true,collapsed:false,dismissed:false};}
 export function dismissPanelState(state){return {...state,visible:false,collapsed:false,dismissed:true};}

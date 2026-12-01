@@ -1,4 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&display=swap');
+#viewport[data-tool=bucket]{cursor:crosshair}
+#viewport[data-tool=bucket] .vector-object g.vector-hit{pointer-events:all;cursor:crosshair}
 #viewport .floating-top{z-index:100}
 .workspace-menu:not([open])>.workspace-menu-popover{display:none}
 .workspace-menu[open]>.workspace-menu-popover{display:grid}

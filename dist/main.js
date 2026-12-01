@@ -1,11 +1,12 @@
 import {createBoard,clone,contain,addObject,connect,editable,layerOf,arrowPoints,visibleObject,removeObject,moveLayer,removeLayer,objectName,History} from './model.js';
 import {settings as drawingSettings,gestureSettings,finishPenPoints,strokeMarkup,drawingObject,pointerPoint,previewPoints} from './drawing.js';
-import {drawingControls} from './drawing-controls.js';
+import {drawingControls,palette} from './drawing-controls.js';
+import {fillShape} from './bucket.js';
 import {canvasSettings,infinitePaperStyle,centeredCamera,snapPosition,flipCanvas} from './canvas.js';
 import {routePoints,pathData,pathBounds,aimPathAtTarget,arrowheadFlags} from './connectors.js';
 import {shapeSettings,shapeObject,customShapeObject,shapeMarkup,shapeControls as renderShapeControls,repeatShapeControl} from './shapes.js';
 import {SHAPE_LIBRARY_LIMIT,loadShapeLibrary,saveShapeLibrary,templateFromShape,uniqueShapeName} from './shape-library.js';
-import {initPanelWorkspace,toolHasProperties} from './panels.js?v=panel-controls-2';
+import {initPanelWorkspace,toolHasProperties} from './panels.js?v=bucket-1';
 import {selectionModes,normalizeSelectionBox,selectByRegion,magicSelect,toggleSelection} from './selection.js';
 import {parseBoardFile,serializeBoardFile,boardFilename} from './board-files.js';
 const $=id=>document.getElementById(id);
@@ -16,6 +17,7 @@ icons.properties='M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6';
 icons.layout='M3 4h18v16H3zM12 4v16M3 11h9';
 icons.center='M12 3v3M12 18v3M3 12h3M18 12h3M9 9h6v6H9z';
 icons.eraser='M14 3l7 7-11 11H6l-4-4zM7 12l7 7M10 21h12';
+icons.bucket='M5 3l11 11M8 5L2 11l9 9 9-9-9-9zM3 12h16M21 16s-3 3-3 5a3 3 0 0 0 6 0c0-2-3-5-3-5';
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]||icons.layers}"/></svg>`;
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
@@ -24,6 +26,8 @@ let board=createBoard(),camera={x:0,y:0,z:1},selected=null,selectedMany=[],selec
 let defaults={color:'#292536',fontSize:28,bold:false,stroke:2.5,brush:'fineliner',opacity:100,smoothStroke:true,smoothQuality:55,smoothWeight:45,streamline:48,stabilization:24,motionFiltering:14,motionExpression:42,pressureSmoothing:28,tipAttachment:true,perfectStroke:true,pressureDynamics:true,pencilTexture:68,route:'smart',heads:'end',shape:'rectangle',fill:'#ffffff',fillOpacity:15,repeatShape:true};
 const toolNames={select:'Select',hand:'Pan',text:'Text',image:'Image',arrow:'Arrow',shape:'Shape',pen:'Draw'};
 toolNames.eraser='Eraser';
+toolNames.bucket='Bucket';
+const bucketStyle={color:'#794de8',opacity:100};
 let customShapes=loadShapeLibrary();
 let drawingEditBefore=null;
 let shapeEditBefore=null;
@@ -69,6 +73,7 @@ function updateCanvasChrome(){const empty=$('empty-state'),bar=$('selection-bar'
 function renderLayers(){let html='';for(const layer of [...board.layers].reverse()){const objects=board.objects.filter(o=>o.layer===layer.id).reverse();html+=`<div class="layer-group ${layer.id===board.activeLayer?'active ':''}${!layer.visible?'hidden-layer':''}" data-layer="${layer.id}"><div class="layer-row" data-layer-select="${layer.id}" role="button" tabindex="0" aria-label="Select ${escape(layer.name)}" draggable="true">${icon('layers')}<span class="layer-name" title="Double-click to rename" data-rename="${layer.id}">${escape(layer.name)}</span><button class="layer-action ${!layer.visible?'enabled':''}" data-layer-action="visible" aria-label="${layer.visible?'Hide':'Show'} ${escape(layer.name)}" title="${layer.visible?'Hide':'Show'} layer">${icon(layer.visible?'eye':'eyeOff')}</button><button class="layer-action ${layer.locked?'enabled':''}" data-layer-action="locked" aria-label="${layer.locked?'Unlock':'Lock'} ${escape(layer.name)}" title="${layer.locked?'Unlock':'Lock'} layer">${icon(layer.locked?'lock':'unlock')}</button></div><div class="layer-controls"><button data-layer-action="up" aria-label="Move layer forward" title="Move layer forward">↑</button><button data-layer-action="down" aria-label="Move layer backward" title="Move layer backward">↓</button><button data-layer-action="rename">Rename</button><button data-layer-action="delete" ${board.layers.length===1?'disabled':''}>Delete</button></div>${objects.length?objects.map(o=>`<div class="object-row ${selected===o.id||selectedMany.includes(o.id)?'selected':''}" data-object="${o.id}" role="button" tabindex="0" aria-label="Select ${escape(objectName(o))}" draggable="true">${icon(o.type)}<span>${escape(objectName(o))}</span><span class="object-mark"></span></div>`).join(''):'<div class="empty-layer">No objects yet</div>'}</div>`}$('layer-list').innerHTML=html;$('object-count').textContent=`${board.objects.length} object${board.objects.length===1?'':'s'}`;}
 function selectionControls(){return `<div class="selection-settings"><div class="draw-label">Selection mode</div><div class="selection-mode-grid" role="radiogroup" aria-label="Selection mode">${selectionModes.map(mode=>`<button data-selection-mode="${mode.id}" class="${selectionMode===mode.id?'chosen':''}" role="radio" aria-checked="${selectionMode===mode.id}" title="${mode.description}"><span class="selection-mode-icon ${mode.id}"></span>${mode.label}</button>`).join('')}</div><p class="selection-mode-help">${selectionModes.find(mode=>mode.id===selectionMode)?.description}</p></div>`;}
 function renderInspector(){
+ if(tool==='bucket'){$('inspector').innerHTML=`<h2>Bucket fill</h2><div class="property-row"><label for="bucket-color">Fill color</label><input id="bucket-color" data-bucket-prop="color" type="color" value="${bucketStyle.color}"></div><div class="color-palette" role="group" aria-label="Fill color">${palette.map(([name,color])=>`<button data-bucket-color="${color}" class="color-swatch ${bucketStyle.color===color?'chosen':''}" aria-label="${name} fill" aria-pressed="${bucketStyle.color===color}" style="--swatch:${color}"></button>`).join('')}</div><div class="draw-range"><label for="bucket-opacity">Fill opacity</label><output id="bucket-opacity-value" for="bucket-opacity">${bucketStyle.opacity}%</output><input id="bucket-opacity" data-bucket-prop="opacity" type="range" min="0" max="100" value="${bucketStyle.opacity}"></div><p class="hint">Click a shape to fill it. Outlines and text stay unchanged. Locked layers are protected.</p>`;return;}
  const o=find(selected),many=selectedMany.map(find).filter(Boolean),active=board.layers.find(l=>l.id===board.activeLayer),kind=o?.type||tool,canEdit=o?editable(board,o):active.visible&&!active.locked,target=o||defaults,modePanel=tool==='select'?selectionControls():'';
  if(many.length>1){const allEditable=many.every(object=>editable(board,object));$('inspector').innerHTML=`<h2>${many.length} objects selected${!allEditable?' · includes locked':''}</h2>${modePanel}<div class="multi-selection-summary"><b>Edit as a group</b><p>Drag any selected object to move the group. Connected arrows stay attached.</p></div><div class="inspector-actions"><button data-selection-action="duplicate" ${!allEditable?'disabled':''}>Duplicate group</button><button data-selection-action="delete" ${!allEditable?'disabled':''}>Delete group</button></div><div class="inspector-actions" style="margin-top:7px"><button data-selection-action="back" ${!allEditable?'disabled':''}>Send back</button><button data-selection-action="front" ${!allEditable?'disabled':''}>Bring front</button></div>`;return;}
  if(!o&&tool==='select'){$('inspector').innerHTML=`<h2>Select</h2>${modePanel}<p class="hint">Choose Object for normal editing, Magic for matching styles, or drag with an area mode.</p>`;return;}
@@ -90,6 +95,7 @@ function cancelText(){if(!editor)return;const current=editor;editor=null;current
 function newText(p){if(!available())return;finishText();const before=clone(board),o=addObject(board,{type:'text',x:p.x,y:p.y,w:280,h:46,text:'',fontSize:defaults.fontSize,bold:defaults.bold,color:defaults.color});tool='select';setTool('select');editText(o,before);}
 function endpointAt(e,p){const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-id]'),o=find(target?.dataset.id);return o&&o.type!=='arrow'&&editable(board,o)?{...p,objectId:o.id}:{...p};}
 function onDown(e){if(e.target.closest('button,.toolbar,.view-controls,.text-editor'))return;if(e.button!==0&&e.button!==1)return;finishText();const p=point(e),id=e.target.closest('[data-id]')?.dataset.id,o=find(id),resize=e.target.closest('[data-resize]'),end=e.target.closest('[data-endpoint]'),curveHandle=e.target.closest('[data-curve-point]');if(space||tool==='hand'||e.button===1){e.preventDefault();gesture={type:'pan',clientX:e.clientX,clientY:e.clientY,camera:{...camera}};viewport.classList.add('panning');}
+else if(tool==='bucket'){e.preventDefault();if(!o||o.type!=='shape'){notify('Click a shape to fill it.');return;}if(!editable(board,o)){notify('Unlock and show the shape’s layer to fill it.');return;}mutate(()=>fillShape(board,o.id,bucketStyle.color,bucketStyle.opacity));return;}
 else if(tool==='select'&&e.shiftKey&&o){setSelection(toggleSelection(selectionObjects().map(object=>object.id),o.id));board.activeLayer=o.layer;render();return;}
 else if(tool==='select'&&e.shiftKey&&!o&&selectionMode==='point'){return;}
 else if(resize&&find(resize.dataset.resize)&&editable(board,find(resize.dataset.resize))){const object=find(resize.dataset.resize);gesture={type:'resize',id:object.id,start:p,original:clone(object),before:clone(board)};}
@@ -154,6 +160,10 @@ function redo(){finishText();board=history.redo(board);clearSelection();arrowSta
 $('undo').onclick=undo;$('redo').onclick=redo;
 panelWorkspace=initPanelWorkspace({workspace:document.querySelector('.workspace'),resetButton:$('layout-reset'),panels:[{id:'layers',element:$('layers-panel'),handle:$('layers-drag'),toggle:$('layers-toggle')},{id:'properties',element:$('properties-panel'),handle:$('properties-drag'),toggle:$('properties-toggle')}]});
 const workspaceMenu=document.querySelector('.workspace-menu');
+$('inspector').addEventListener('input',e=>{const prop=e.target.dataset.bucketProp;if(prop==='color')bucketStyle.color=e.target.value;if(prop==='opacity'){bucketStyle.opacity=Number(e.target.value);$('bucket-opacity-value').textContent=bucketStyle.opacity+'%';}});
+$('inspector').addEventListener('change',e=>{if(e.target.dataset.bucketProp)renderInspector();});
+$('inspector').addEventListener('click',e=>{const color=e.target.closest('[data-bucket-color]')?.dataset.bucketColor;if(color){bucketStyle.color=color;renderInspector();}});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,[contenteditable]')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.toLowerCase()==='b'){clearSelection();setTool('bucket');}});
 $('layers-shortcut').addEventListener('click',()=>{finishText();renderLayers();panelWorkspace.reveal('layers');});
 workspaceMenu?.addEventListener('click',event=>{if(event.target.closest('button'))queueMicrotask(()=>workspaceMenu.removeAttribute('open'));});
 document.addEventListener('pointerdown',event=>{if(workspaceMenu?.open&&!event.target.closest('.workspace-menu'))workspaceMenu.removeAttribute('open');});
