@@ -1,4 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&display=swap');
+#viewport .floating-top{z-index:100}
+.workspace-menu:not([open])>.workspace-menu-popover{display:none}
+.workspace-menu[open]>.workspace-menu-popover{display:grid}
 #viewport .canvas-status{top:12px;left:14px;bottom:auto;transform:none}
 @media(max-width:720px){#viewport .floating-top{max-width:calc(100% - 128px)}#viewport .floating-top #board-title{min-width:40px;width:min(138px,calc(100vw - 220px))}}
 .object-label{position:absolute;padding:4px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.35;overflow:hidden;pointer-events:none;transform-origin:center}

@@ -154,6 +154,7 @@ function redo(){finishText();board=history.redo(board);clearSelection();arrowSta
 $('undo').onclick=undo;$('redo').onclick=redo;
 panelWorkspace=initPanelWorkspace({workspace:document.querySelector('.workspace'),resetButton:$('layout-reset'),panels:[{id:'layers',element:$('layers-panel'),handle:$('layers-drag'),toggle:$('layers-toggle')},{id:'properties',element:$('properties-panel'),handle:$('properties-drag'),toggle:$('properties-toggle')}]});
 const workspaceMenu=document.querySelector('.workspace-menu');
+$('layers-shortcut').addEventListener('click',()=>{finishText();renderLayers();panelWorkspace.reveal('layers');});
 workspaceMenu?.addEventListener('click',event=>{if(event.target.closest('button'))queueMicrotask(()=>workspaceMenu.removeAttribute('open'));});
 document.addEventListener('pointerdown',event=>{if(workspaceMenu?.open&&!event.target.closest('.workspace-menu'))workspaceMenu.removeAttribute('open');});
 $('add-layer').onclick=()=>mutate(()=>{const layer={id:crypto.randomUUID(),name:'Layer '+(board.layers.length+1),visible:true,locked:false};board.layers.push(layer);board.activeLayer=layer.id;clearSelection()});
