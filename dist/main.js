@@ -14,6 +14,7 @@ icons.shape='M12 3l9 17H3z';
 icons.properties='M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M6 14v6';
 icons.layout='M3 4h18v16H3zM12 4v16M3 11h9';
 icons.center='M12 3v3M12 18v3M3 12h3M18 12h3M9 9h6v6H9z';
+icons.eraser='M14 3l7 7-11 11H6l-4-4zM7 12l7 7M10 21h12';
 const icon=name=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[name]||icons.layers}"/></svg>`;
 const escape=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
@@ -21,6 +22,7 @@ const viewport=$('viewport'),world=$('world'),history=new History();
 let board=createBoard(),camera={x:0,y:0,z:1},selected=null,selectedMany=[],selectionMode='point',tool='select',gesture=null,editor=null,arrowStart=null,curvePointArrow=null,lastPenEnd=null,space=false,lastSize=null,layerDrag=null,panelWorkspace=null;
 let defaults={color:'#292536',fontSize:28,bold:false,stroke:2.5,brush:'fineliner',opacity:100,smoothStroke:true,smoothQuality:55,smoothWeight:45,streamline:48,stabilization:24,motionFiltering:14,motionExpression:42,pressureSmoothing:28,tipAttachment:true,perfectStroke:true,pressureDynamics:true,pencilTexture:68,route:'smart',heads:'end',shape:'rectangle',fill:'#ffffff',fillOpacity:15,repeatShape:true};
 const toolNames={select:'Select',hand:'Pan',text:'Text',image:'Image',arrow:'Arrow',shape:'Shape',pen:'Draw'};
+toolNames.eraser='Eraser';
 let customShapes=loadShapeLibrary();
 let drawingEditBefore=null;
 let shapeEditBefore=null;
@@ -109,6 +111,12 @@ else if(g.type==='endpoint'){const o=find(g.id),p=endpointAt(e,point(e)),other=o
 else if(g.type==='curvePoint'){history.record(g.before,board);}
 else if(g.type==='moveMany'){for(const object of selectionObjects())if(object.type!=='arrow')contain(board,object);history.record(g.before,board);}
 else if(['move','resize'].includes(g.type)){const o=find(g.id);if(o.type!=='arrow')contain(board,o);history.record(g.before,board);}render();}
+// Sample the rendered hit targets so erasing follows zoom, shape outlines and stacking.
+function eraseAtScreen(x,y){const target=document.elementFromPoint(x,y);if(!target||!viewport.contains(target)||target.closest('button,.toolbar,.view-controls,.workspace-menu'))return;const object=find(target.closest('[data-id]')?.dataset.id);if(!object||!editable(board,object))return;removeObject(board,object.id);renderScene();}
+const pointerDownBeforeEraser=onDown,pointerMoveBeforeEraser=onMove,pointerUpBeforeEraser=onUp;
+onDown=function(e){if(tool!=='eraser'||space||e.button===1)return pointerDownBeforeEraser(e);if(e.button!==0||e.target.closest('button,.toolbar,.view-controls,.text-editor,.workspace-menu'))return;finishText();clearSelection();gesture={type:'erase',before:clone(board),pointerId:e.pointerId,x:e.clientX,y:e.clientY};viewport.setPointerCapture(e.pointerId);e.preventDefault();eraseAtScreen(e.clientX,e.clientY);render();};
+onMove=function(e){if(gesture?.type!=='erase')return pointerMoveBeforeEraser(e);if(e.pointerId!==gesture.pointerId)return;const g=gesture,steps=Math.max(1,Math.ceil(Math.hypot(e.clientX-g.x,e.clientY-g.y)/4));for(let i=1;i<=steps;i++)eraseAtScreen(g.x+(e.clientX-g.x)*i/steps,g.y+(e.clientY-g.y)*i/steps);g.x=e.clientX;g.y=e.clientY;e.preventDefault();};
+onUp=function(e,cancel=false){if(gesture?.type!=='erase')return pointerUpBeforeEraser(e,cancel);if(e.pointerId!==gesture.pointerId)return;const before=gesture.before;gesture=null;if(viewport.hasPointerCapture(e.pointerId))viewport.releasePointerCapture(e.pointerId);if(cancel)board=before;else history.record(before,board);render();};
 const findIn=(state,id)=>state.objects.find(o=>o.id===id);
 viewport.addEventListener('pointerdown',onDown);viewport.addEventListener('pointermove',onMove);viewport.addEventListener('pointerup',e=>onUp(e));viewport.addEventListener('pointercancel',e=>onUp(e,true));
 viewport.addEventListener('dblclick',e=>{if(e.target.closest('button,.toolbar,.view-controls,.text-editor'))return;const handle=e.target.closest('[data-curve-point]'),o=find(e.target.closest('[data-id]')?.dataset.id);if(handle){const arrow=find(selected),index=Number(handle.dataset.curvePoint);if(arrow?.type==='arrow'&&editable(board,arrow))mutate(()=>arrow.controlPoints.splice(index,1));return}if(o?.type==='text')editText(o);else if(!o&&tool==='select')newText(point(e));});
@@ -200,6 +208,9 @@ function enhanceArrowInspector(){const object=find(selected),target=object?.type
 const baseSetTool=setTool,baseRenderInspector=renderInspector;
 setTool=function(value){if(value!=='pen'&&tool==='pen')lastPenEnd=null;curvePointArrow=null;viewport.classList.remove('adding-curve-point');baseSetTool(value);if(value==='shape')$('hint').textContent=defaults.repeatShape?'Drag to place · Esc when done':'Drag to place';if(value==='pen')$('hint').textContent='Draw · Shift for shape · Alt-click for line';};
 renderInspector=function(){baseRenderInspector();enhanceArrowInspector();};
+const setToolBeforeEraser=setTool;
+setTool=function(value){setToolBeforeEraser(value);if(value==='eraser')$('hint').textContent='Click or drag to erase objects · Ctrl/⌘ Z to undo';};
+document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,[contenteditable]')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.toLowerCase()==='e'){clearSelection();setTool('eraser');}});
 // Object labels share their owner's geometry, layer, ordering and undo history.
 const renderSceneWithObjects=renderScene;
 renderScene=function(){renderSceneWithObjects();for(const o of board.objects){if(o.type==='text'||!o.label||!visibleObject(board,o)||editor?.id===o.id)continue;const owner=$('objects').querySelector(`[data-id="${o.id}"]`);if(!owner)continue;const label=document.createElement('div');label.className='object-label';label.dataset.id=o.id;label.textContent=o.label;Object.assign(label.style,{left:o.x+'px',top:o.y+'px',width:o.w+'px',height:o.h+'px',fontSize:(o.labelFontSize||28)+'px',fontWeight:o.labelBold?650:400,color:o.labelColor||'#292536',transform:`scale(${o.flipX?-1:1},${o.flipY?-1:1})`});owner.after(label);}};
