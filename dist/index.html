@@ -6,7 +6,7 @@
   <title>Plane — Whiteboard</title>
   <meta name="description" content="Make room for your ideas. An expandable whiteboard with text, images, connectors, and layers.">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=bucket-1">
+  <link rel="stylesheet" href="./styles.css?v=notifications-1">
 </head>
 <body>
   <main class="workspace">
@@ -31,7 +31,6 @@
       </nav>
       <div class="view-controls"><button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button><button id="zoom-label" title="Reset to 100%">100%</button><button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button><span></span><button id="center-view" aria-label="Return to canvas center" aria-keyshortcuts="Home" title="Return to center · Home" data-icon="center"></button><button id="fit" aria-label="Fit artwork" aria-keyshortcuts="Shift+1" title="Fit artwork · Shift 1" data-icon="fit"></button></div>
       <div class="canvas-status"><span id="hint" hidden></span><button id="shortcut-help" aria-haspopup="dialog" aria-controls="shortcuts-dialog" title="Controls and keyboard shortcuts (?)" aria-label="Open controls and keyboard shortcuts">?</button></div>
-      <div id="toast" role="status" aria-live="polite"></div>
     </section>
     <aside id="layers-panel" class="workspace-panel layers-panel" data-panel-id="layers" aria-label="Layers">
       <div class="panel-resize" data-panel-resize aria-hidden="true"></div>
@@ -84,6 +83,7 @@
     </div>
     <div class="dialog-foot"><p>Tip: double-click empty canvas to start a text note.</p><button id="shortcuts-done" class="button primary">Done</button></div>
   </dialog>
-  <script type="module" src="./main.js?v=layers-submenu-only"></script>
+  <div id="toast" popover="manual" role="status" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="./main.js?v=notifications-1"></script>
 </body>
 </html>

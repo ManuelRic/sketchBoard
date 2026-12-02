@@ -1,4 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;450;500;550;600;650;700&display=swap');
+body #toast{position:fixed;inset:14px 14px auto auto;margin:0;width:max-content;height:auto;max-width:min(420px,calc(100vw - 28px));border:0;transform:translateY(-8px);z-index:2147483647;text-align:left;overflow-wrap:anywhere;pointer-events:none}
+body #toast.show{transform:translateY(0)}
+body #toast::backdrop{background:transparent;pointer-events:none}
 #viewport[data-tool=bucket]{cursor:crosshair}
 #viewport[data-tool=bucket] .vector-object g.vector-hit{pointer-events:all;cursor:crosshair}
 #viewport .floating-top{z-index:100}
