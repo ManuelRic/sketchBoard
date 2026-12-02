@@ -6,7 +6,7 @@
   <title>Plane — Whiteboard</title>
   <meta name="description" content="Make room for your ideas. An expandable whiteboard with text, images, connectors, and layers.">
   <link rel="icon" href="./icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="./styles.css?v=notifications-1">
+  <link rel="stylesheet" href="./styles.css?v=welcome-1">
 </head>
 <body>
   <main class="workspace">
@@ -14,8 +14,8 @@
       <div class="floating-top" aria-label="Board controls"><input id="board-title" aria-label="Board name" value="Untitled board" maxlength="100"><span class="top-divider" aria-hidden="true"></span><button id="undo" aria-label="Undo" title="Undo · Ctrl/⌘ Z" data-icon="undo" disabled></button><button id="redo" aria-label="Redo" title="Redo · Ctrl/⌘ Shift Z" data-icon="redo" disabled></button><button id="canvas-settings" aria-haspopup="dialog" aria-controls="canvas-dialog" title="Canvas settings" data-icon="canvas" aria-label="Canvas settings"></button><details class="workspace-menu"><summary title="View and panels" aria-label="View and panels"><span data-icon="layout"></span></summary><div class="workspace-menu-popover"><button id="save-board" title="Save board · Ctrl/⌘ S">Save board…</button><button id="open-board" title="Open board · Ctrl/⌘ O">Open board…</button><span class="menu-divider"></span><button id="properties-toggle" aria-expanded="false" aria-controls="properties-panel"><span data-icon="properties"></span>Properties</button><button id="layers-toggle" aria-expanded="false" aria-controls="layers-panel"><span data-icon="layers"></span>Layers</button><span class="menu-divider"></span><button id="fit-header"><span data-icon="fit"></span>Fit artwork</button><button id="layout-reset"><span data-icon="layout"></span>Reset panels</button></div></details></div>
       <div id="paper" aria-hidden="true"></div><div id="world"><div id="objects"></div><div id="overlay"></div></div>
       <div id="empty-state" class="empty-state" aria-label="Start creating">
-        <strong>Start creating</strong><p>Choose a tool or double-click to type.</p>
-        <div><button data-empty-tool="text"><span data-icon="text"></span>Text <kbd>T</kbd></button><button data-empty-tool="shape"><span data-icon="shape"></span>Shape <kbd>S</kbd></button><button data-empty-tool="pen"><span data-icon="pen"></span>Draw <kbd>P</kbd></button></div>
+        <strong>Start creating</strong><p>Choose a tool or double-click the canvas.</p>
+        <div><button data-empty-tool="text"><span data-icon="text"></span><span>Text</span><kbd>T</kbd></button><button data-empty-tool="shape"><span data-icon="shape"></span><span>Shape</span><kbd>S</kbd></button><button data-empty-tool="pen"><span data-icon="pen"></span><span>Draw</span><kbd>P</kbd></button></div>
       </div>
       <div id="selection-bar" class="selection-bar" hidden aria-label="Selected object actions"><span id="selection-name"></span><button id="selection-properties">Edit</button><button class="danger" data-canvas-selection-action="delete" title="Delete (Delete)" aria-label="Delete selection">Delete</button><details class="selection-more"><summary aria-label="More selection actions" title="More actions">•••</summary><div><button data-canvas-selection-action="duplicate" title="Duplicate (Ctrl/⌘ D)" aria-label="Duplicate selection">Duplicate</button><button data-canvas-selection-action="back" aria-label="Send selection backward">Send backward</button><button data-canvas-selection-action="front" aria-label="Bring selection forward">Bring forward</button></div></details></div>
       <nav class="toolbar" aria-label="Whiteboard tools">
@@ -84,6 +84,6 @@
     <div class="dialog-foot"><p>Tip: double-click empty canvas to start a text note.</p><button id="shortcuts-done" class="button primary">Done</button></div>
   </dialog>
   <div id="toast" popover="manual" role="status" aria-live="polite" aria-atomic="true"></div>
-  <script type="module" src="./main.js?v=notifications-1"></script>
+  <script type="module" src="./main.js?v=welcome-1"></script>
 </body>
 </html>
