@@ -4,6 +4,24 @@ import {createBoard,addObject,connect,History,clone} from '../dist/model.js';
 import {drawingObject} from '../dist/drawing.js';
 import {shapeObject} from '../dist/shapes.js';
 import {parseBoardFile,serializeBoardFile,boardFilename} from '../dist/board-files.js';
+import {classifyFileDrop} from '../dist/board-files.js';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+
+test('board drops are recognized by extension, including files without a MIME type',()=>{
+ const board={name:'My board.SKETCHBOARD',type:''};assert.deepEqual(classifyFileDrop([board]),{kind:'board',file:board});
+ const image={name:'photo.png',type:'image/png'};assert.deepEqual(classifyFileDrop([image]),{kind:'images',files:[image]});assert.equal(classifyFileDrop([]).kind,'none');
+ assert.throws(()=>classifyFileDrop([board,board]),/one board/);assert.throws(()=>classifyFileDrop([board,image]),/one board/);assert.throws(()=>classifyFileDrop([{name:'file.txt',type:'text\/plain'}]),/sketchboard/);
+});
+test('document file drops open boards, preserve image import and leave internal drags alone',async()=>{
+ const source=readFileSync(new URL('../dist/main.js',import.meta.url),'utf8'),listeners={},calls=[];
+ const context={document:{addEventListener(name,fn){listeners[name]=fn}},classifyFileDrop,openBoardFile:async file=>calls.push(['board',file.name]),insertImages:async(files,p)=>calls.push(['images',files.length,p.x]),viewport:{contains:target=>target==='canvas'},point:()=>({x:10,y:20}),center:()=>({x:100,y:100}),notify:message=>calls.push(['error',message])};
+ vm.createContext(context);vm.runInContext(source.split('\n').find(line=>line.startsWith("document.addEventListener('drop',async e=>")),context);
+ const event=(files,target='canvas')=>({target,dataTransfer:{files},preventDefault(){this.prevented=true},stopPropagation(){this.stopped=true}});
+ const board=event([{name:'Board.sketchboard'}],'panel');await listeners.drop(board);assert.equal(board.prevented,true);assert.equal(board.stopped,true);assert.deepEqual(calls.shift(),['board','Board.sketchboard']);
+ await listeners.drop(event([{name:'photo.png',type:'image/png'}]));assert.deepEqual(calls.shift(),['images',1,10]);await listeners.drop(event([{name:'photo.png',type:'image/png'}],'panel'));assert.deepEqual(calls.shift(),['images',1,100]);
+ const internal=event([]);await listeners.drop(internal);assert.equal(internal.prevented,undefined);assert.equal(calls.length,0);
+});
 
 const view={x:200,y:100,z:.8},image='data:image/png;base64,aGVsbG8=';
 async function fixture(){

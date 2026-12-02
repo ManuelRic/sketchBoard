@@ -56,3 +56,11 @@ export async function serializeBoardFile(board,title,view,embedImage){
   const source=JSON.stringify(payload);parseBoardFile(source);return source;
 }
 export function boardFilename(title){return (String(title).trim().replace(/[<>:"/\\|?*\x00-\x1f]/g,'-').replace(/[. ]+$/g,'').slice(0,100)||'Untitled board')+'.sketchboard';}
+export function classifyFileDrop(files){
+ const items=Array.from(files),boards=items.filter(file=>/\.(sketchboard|json)$/i.test(file.name||''));
+ if(boards.length){if(items.length!==1)throw new Error('Drop one board file at a time.');return {kind:'board',file:boards[0]};}
+ if(!items.length)return {kind:'none'};
+ const images=items.filter(file=>file.type?.startsWith('image/'));
+ if(images.length!==items.length)throw new Error('Drop a .sketchboard file or image files.');
+ return {kind:'images',files:images};
+}
