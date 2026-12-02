@@ -164,7 +164,6 @@ $('inspector').addEventListener('input',e=>{const prop=e.target.dataset.bucketPr
 $('inspector').addEventListener('change',e=>{if(e.target.dataset.bucketProp)renderInspector();});
 $('inspector').addEventListener('click',e=>{const color=e.target.closest('[data-bucket-color]')?.dataset.bucketColor;if(color){bucketStyle.color=color;renderInspector();}});
 document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,[contenteditable]')||e.ctrlKey||e.metaKey||e.altKey)return;if(e.key.toLowerCase()==='b'){clearSelection();setTool('bucket');}});
-$('layers-shortcut').addEventListener('click',()=>{finishText();renderLayers();panelWorkspace.reveal('layers');});
 workspaceMenu?.addEventListener('click',event=>{if(event.target.closest('button'))queueMicrotask(()=>workspaceMenu.removeAttribute('open'));});
 document.addEventListener('pointerdown',event=>{if(workspaceMenu?.open&&!event.target.closest('.workspace-menu'))workspaceMenu.removeAttribute('open');});
 $('add-layer').onclick=()=>mutate(()=>{const layer={id:crypto.randomUUID(),name:'Layer '+(board.layers.length+1),visible:true,locked:false};board.layers.push(layer);board.activeLayer=layer.id;clearSelection()});
