@@ -14,14 +14,16 @@ Run `npm run dev`, then open the printed local address. Run `npm run check` for 
 - Use the four edge **+** buttons to add space in any direction. Each click adds a strip and moves the view into it; existing object coordinates remain unchanged.
 - Scroll pans; Ctrl/Command + scroll zooms. Shift + 1 fits the canvas.
 - Delete removes the selection. Ctrl/Command + D duplicates it. Ctrl/Command + Z undoes; Ctrl/Command + Shift + Z redoes.
-- Layers can be created, renamed, hidden, locked, deleted, and reordered. Drag object rows to reorder them or move them between unlocked, visible layers.
+- Layers can be created, renamed, hidden, locked, deleted, and reordered. Consecutive strokes appear as collapsed Drawings groups; expand them to edit individual strokes. Each layer has a collapse control, with Expand all and Collapse all in the panel. Drag object rows to reorder them or move them between unlocked, visible layers.
+- Boards save automatically in this browser on this device. View and panels → Saved boards reopens previous work; New board starts a separate board. Ctrl/Command + S saves immediately. Export board file downloads a portable backup; Import board file, Ctrl/Command + O, or dropping a .sketchboard file imports a saved file as a separate board.
 
 ## Current scope
 
-Boards live in page memory. Reloading or closing the page clears the board. This version has no saved boards, accounts, or collaboration. Imported images are kept in the browser, not uploaded to a server. The published site itself is private.
+Boards and embedded images are stored locally in IndexedDB and restored on reopening. There are no accounts, cloud sync, or collaboration. Saved boards belong to this browser and device; clearing site data removes them. Export files for backups or to move work to another device. Storage failures show Not saved and leave file export available.
 
 ## Validation
 
-Syntax checks and board-model tests cover coordinate preservation during expansion, connector movement, layer visibility and locking, dependent deletion, and undo/redo. Local HTTP entrypoint and assets are checked. Browser interaction and visual QA were not requested and have not been performed.
+Syntax checks and tests cover board files, autosave ordering and failure recovery, stroke grouping, geometry, text, selection, connectors, layers, and undo/redo. Live browser checks cover refresh recovery, saved-board switching, and layer group expansion and collapse.
 
-Optional feature-detected WebMCP tools (`read_board`, `add_texts`, `expand_canvas`, `connect_objects`) share the editor state and mutations. No supported WebMCP validation context was available in this task; those tool registrations and calls remain unverified.
+Optional feature-detected WebMCP tools (`read_board`, `add_texts`, `connect_objects`) share the editor state and mutations. Text created through WebMCP participates in automatic saving.
+

@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
 import {createAutosaver,openBoardStorage} from '../dist/board-storage.js';
 const deferred=()=>{let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no;});return {promise,resolve,reject};};
 
@@ -19,4 +21,9 @@ test('rapid updates debounce into a single save and restoring a baseline does no
  for(let i=0;i<5;i++){current.text=String(i);saver.schedule();}await new Promise(resolve=>setTimeout(resolve,30));assert.deepEqual(writes,[{text:'4'}]);
 });
 test('unavailable browser storage fails explicitly',async()=>{await assert.rejects(openBoardStorage(null),/unavailable/);});
+test('board controls cannot start a drawing gesture while the Draw tool is active',()=>{
+ const source=readFileSync(new URL('../dist/main.js',import.meta.url),'utf8'),context={tool:'pen',gesture:null,finishText(){throw Error('Control click reached the canvas');}};
+ vm.createContext(context);vm.runInContext(source.slice(source.indexOf('function onDown('),source.indexOf('\nfunction onMove(')),context);
+ context.onDown({button:0,target:{closest:selector=>selector.includes('.floating-top')?{}:null}});assert.equal(context.gesture,null);
+});
 
